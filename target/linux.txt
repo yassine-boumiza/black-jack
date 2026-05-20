@@ -1,0 +1,120 @@
+# Create VG with PE size
+vgcreate -s 16M vgname /dev/sdb1
+
+# Create LV
+lvcreate -n lvname -L 500M vgname        # 500MB
+lvcreate -n lvname -l 20 vgname          # 20 extents
+
+# Extend
+lvextend -L +200M /dev/vgname/lvname
+resize2fs /dev/vgname/lvname
+
+# Reduce (ext4 ONLY - UNMOUNT FIRST)
+umount /dev/vgname/lvname
+e2fsck -f /dev/vgname/lvname
+resize2fs /dev/vgname/lvname 300M
+lvreduce -L 300M /dev/vgname/lvname
+mount /dev/vgname/lvname /mnt/point
+
+# Add disk to VG
+pvcreate /dev/sdc1
+vgextend vgname /dev/sdc1
+
+# Check
+vgs                     # VG summary
+lvs                     # LV summary
+vgdisplay vgname        # Details (PE size)
+pvdisplay /dev/sdb1     # PV details
+-------------------------------------------------------------------------------------------------------------
+
+# STATUS
+nmcli dev status                 # network cards status
+nmcli con show                   # all connections
+nmcli con show --active          # active only
+nmcli con show NAME              # details of one connection
+
+# ADD CONNECTIONS
+nmcli con add con-name NAME type ethernet ifname ens33           # DHCP
+nmcli con add con-name NAME type ethernet ifname ens33 ip4 IP/24 gw4 GATEWAY  # STATIC
+
+# ACTIONS
+nmcli con up NAME                # activate
+nmcli con down NAME              # deactivate
+nmcli con mod NAME ipv4.addresses NEW_IP/24   # modify
+nmcli con del NAME               # delete
+
+# HOSTNAME
+hostname                         # show current
+hostnamectl hostname NEWNAME     # permanent
+hostname TEMP                    # temporary (until reboot)
+
+---------------------------------------------------------------------------------------------------------------------
+
+# Create VG with PE size
+vgcreate -s 16M vgname /dev/sdb1
+
+# Create LV
+lvcreate -n lvname -L 500M vgname        # 500MB
+lvcreate -n lvname -l 20 vgname          # 20 extents
+
+# Extend
+lvextend -L +200M /dev/vgname/lvname
+resize2fs /dev/vgname/lvname
+
+# Reduce (ext4 ONLY - UNMOUNT FIRST)
+umount /dev/vgname/lvname
+e2fsck -f /dev/vgname/lvname
+resize2fs /dev/vgname/lvname 300M
+lvreduce -L 300M /dev/vgname/lvname
+mount /dev/vgname/lvname /mnt/point
+
+# Add disk to VG
+pvcreate /dev/sdc1
+vgextend vgname /dev/sdc1
+
+# Check
+vgs                     # VG summary
+lvs                     # LV summary
+vgdisplay vgname        # Details (PE size)
+pvdisplay /dev/sdb1     # PV details
+
+
+---------------------------------------------------
+# INSTALL
+dnf install podman -y
+
+# IMAGES
+podman search IMAGE
+podman pull IMAGE
+podman images
+podman rmi IMAGE
+podman inspect IMAGE
+
+# CONTAINER
+podman run -d --name NAME -p HOST:CONTAINER -v HOST_PATH:CONTAINER_PATH:Z IMAGE
+podman ps
+podman ps -a
+podman stop NAME
+podman start NAME
+podman rm NAME
+podman exec -it NAME /bin/bash
+
+# SYSTEMD SERVICE
+podman generate systemd --name NAME --files --new
+mkdir -p ~/.config/systemd/user
+mv container-NAME.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now container-NAME.service
+loginctl enable-linger $USER
+
+# BUILD FROM Dockerfile
+podman build -t IMAGE_NAME .
+
+# TAG IMAGE
+podman tag OLD_IMAGE NEW_IMAGE:tag
+
+# PORT MAPPING PATTERN
+-p 8081:80  → host port 8081 → container port 80
+
+# VOLUME MAPPING PATTERN  
+-v /host/folder:/container/folder:Z
